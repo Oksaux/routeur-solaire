@@ -1,0 +1,8 @@
+secrets.h
+build/
+*.bin
+*.elf
+*.map
+*.zip
+.ota
+*token*

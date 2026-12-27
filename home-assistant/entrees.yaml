@@ -1,0 +1,58 @@
+# À ajouter dans configuration.yaml (ou à créer dans Paramètres → Appareils et services → Entrées)
+input_boolean:
+  routeur_marche_forcee:
+    name: Routeur marche forcée
+  routeur_prevision_active:
+    name: Routeur prévision active
+  routeur_forcage_midi_en_cours:
+    name: Routeur forçage midi en cours
+
+input_number:
+  routeur_energie_cible:
+    name: Routeur énergie cible
+    min: 0
+    max: 12
+    step: 0.5
+    unit_of_measurement: kWh
+  routeur_limite_reseau:
+    name: Routeur limite réseau
+    min: 1500
+    max: 9000
+    step: 100
+    unit_of_measurement: W
+  routeur_cible_normale:
+    name: Routeur cible normale
+    min: 0
+    max: 12
+    step: 0.5
+    unit_of_measurement: kWh
+  routeur_cible_mini_nuit:
+    name: Routeur cible mini nuit
+    min: 0
+    max: 12
+    step: 0.5
+    unit_of_measurement: kWh
+  routeur_pv_consomme_avant_ballon:
+    name: Routeur PV consommé avant ballon
+    min: 0
+    max: 10
+    step: 0.5
+    unit_of_measurement: kWh
+  routeur_seuil_pv_midi:
+    name: Routeur seuil PV midi
+    min: 0
+    max: 10
+    step: 0.5
+    unit_of_measurement: kWh
+  routeur_energie_forcee_a_midi:
+    name: Routeur énergie forcée à midi
+    min: 0
+    max: 12
+    step: 0.01
+    unit_of_measurement: kWh
+  routeur_compteur_au_debut_de_midi:
+    name: Routeur compteur au début de midi
+    min: 0
+    max: 30
+    step: 0.01
+    unit_of_measurement: kWh

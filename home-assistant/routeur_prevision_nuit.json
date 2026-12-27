@@ -1,0 +1,52 @@
+{
+  "id": "routeur_prevision_nuit",
+  "alias": "Routeur : cible de nuit selon la prévision solaire",
+  "description": "À 02:00, baisse la cible de la chauffe de nuit si du soleil est prévu dans la journée (le PV finira la chauffe). Cible = normale − max(0, prévision du jour − PV consommé avant ballon), jamais sous la cible mini. Prévision indisponible ou interrupteur off → cible normale. + l'énergie forcée à midi la veille (input_number.routeur_energie_forcee_a_midi) : le compteur du routeur ne repart à 0 qu'à 7h08, donc sans ça la chauffe de midi était décomptée de la nuit. Plafonné à 12 kWh. Remet ensuite l'énergie de midi à 0.",
+  "triggers": [
+    {
+      "trigger": "time",
+      "at": "02:00:00"
+    }
+  ],
+  "conditions": [],
+  "actions": [
+    {
+      "variables": {
+        "normale": "{{ states('input_number.routeur_cible_normale') | float(6) }}",
+        "mini": "{{ states('input_number.routeur_cible_mini_nuit') | float(2) }}",
+        "conso": "{{ states('input_number.routeur_pv_consomme_avant_ballon') | float(3) }}",
+        "prev": "{{ states('sensor.prevision_pv_aujourdhui') | float(-1) }}",
+        "base": "{% if is_state('input_boolean.routeur_prevision_active','on') and prev >= 0 %}{{ [ [ ((normale - [prev - conso, 0] | max) * 2) | round(0, 'ceil') / 2, mini ] | max, normale ] | min }}{% else %}{{ normale }}{% endif %}",
+        "midi": "{{ states('input_number.routeur_energie_forcee_a_midi') | float(0) }}",
+        "cible": "{{ [ ((base | float + midi) * 2) | round(0, 'ceil') / 2, 12 ] | min }}"
+      }
+    },
+    {
+      "action": "input_number.set_value",
+      "target": {
+        "entity_id": "input_number.routeur_energie_cible"
+      },
+      "data": {
+        "value": "{{ cible }}"
+      }
+    },
+    {
+      "action": "logbook.log",
+      "data": {
+        "name": "Routeur prévision",
+        "entity_id": "input_number.routeur_energie_cible",
+        "message": "nuit : prévision PV {{ prev }} kWh → {{ base }} kWh + {{ midi }} kWh déjà mis à midi → cible {{ cible }} kWh (normale {{ normale }})"
+      }
+    },
+    {
+      "action": "input_number.set_value",
+      "target": {
+        "entity_id": "input_number.routeur_energie_forcee_a_midi"
+      },
+      "data": {
+        "value": 0
+      }
+    }
+  ],
+  "mode": "single"
+}

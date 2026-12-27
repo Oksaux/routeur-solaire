@@ -1,0 +1,615 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Routeur solaire ESP32-C6 — Dossier de réalisation</title>
+<style>
+  @page { size: A4; margin: 16mm 15mm 16mm 15mm; }
+  * { box-sizing: border-box; }
+  body { font-family: "Ubuntu", "DejaVu Sans", Arial, sans-serif; font-size: 10pt; line-height: 1.45; color: #1d2329; margin: 0; }
+  h1 { font-size: 22pt; margin: 0 0 4pt; color: #12324a; }
+  h2 { font-size: 14pt; color: #12324a; border-bottom: 2px solid #12324a; padding-bottom: 3pt; margin: 18pt 0 8pt; break-after: avoid; }
+  h3 { font-size: 11pt; color: #1f5a80; margin: 12pt 0 4pt; break-after: avoid; }
+  p { margin: 0 0 6pt; }
+  ul, ol { margin: 0 0 6pt; padding-left: 16pt; }
+  li { margin-bottom: 2pt; }
+  table { border-collapse: collapse; width: 100%; margin: 4pt 0 8pt; font-size: 9pt; break-inside: avoid; }
+  th { background: #12324a; color: #fff; text-align: left; padding: 4pt 6pt; font-weight: 600; }
+  td { border-bottom: 1px solid #d5dce2; padding: 3.5pt 6pt; vertical-align: top; }
+  tr:nth-child(even) td { background: #f4f7f9; }
+  code, .mono { font-family: "DejaVu Sans Mono", monospace; font-size: 8.6pt; }
+  pre { font-family: "DejaVu Sans Mono", monospace; font-size: 8pt; background: #f1f4f6; border-left: 3px solid #1f5a80; padding: 6pt 8pt; white-space: pre-wrap; margin: 4pt 0 8pt; break-inside: avoid; }
+  figure { margin: 6pt 0 10pt; break-inside: avoid; text-align: center; }
+  figcaption { font-size: 8.5pt; color: #55636e; margin-top: 3pt; font-style: italic; }
+  svg { max-width: 100%; height: auto; }
+  .cover { height: 250mm; display: flex; flex-direction: column; justify-content: space-between; }
+  .cover .sub { font-size: 12pt; color: #44525c; margin-bottom: 18pt; }
+  .meta td { border: none; background: none !important; padding: 2pt 6pt 2pt 0; font-size: 10pt; }
+  .box { border-radius: 4pt; padding: 7pt 10pt; margin: 6pt 0 10pt; break-inside: avoid; }
+  .danger { background: #fdecea; border-left: 4px solid #c62828; }
+  .warn { background: #fff6e0; border-left: 4px solid #e69100; }
+  .info { background: #e8f2fa; border-left: 4px solid #1f6fa8; }
+  .ok { background: #e9f6ec; border-left: 4px solid #2e7d32; }
+  .box b.t { display: block; margin-bottom: 2pt; }
+  .pb { break-before: page; }
+  .toc li { margin-bottom: 1pt; }
+  .two { display: flex; gap: 12pt; }
+  .two > div { flex: 1; }
+  .tag { display: inline-block; font-size: 8pt; padding: 0 5pt; border-radius: 3pt; background: #12324a; color: #fff; }
+</style>
+</head>
+<body>
+
+<!-- ============================ COUVERTURE ============================ -->
+<section class="cover">
+  <div>
+    <h1>Routeur solaire ESP32-C6</h1>
+    <div class="sub">Dossier de réalisation — schémas, câblage, points d'attention et mode d'emploi</div>
+
+    <figure>
+      <svg viewBox="0 0 720 200" xmlns="http://www.w3.org/2000/svg" font-family="Ubuntu, DejaVu Sans, sans-serif" font-size="12">
+        <defs>
+          <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#12324a"/></marker>
+          <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#c0392b"/></marker>
+        </defs>
+        <!-- PV -->
+        <rect x="10" y="20" width="120" height="56" rx="6" fill="#fff4d6" stroke="#e69100"/>
+        <text x="70" y="44" text-anchor="middle" font-weight="bold">Panneaux PV</text>
+        <text x="70" y="62" text-anchor="middle" font-size="10">+ EcoFlow Stream AC Pro</text>
+        <!-- Maison / tableau -->
+        <rect x="200" y="20" width="130" height="56" rx="6" fill="#eef2f5" stroke="#55636e"/>
+        <text x="265" y="44" text-anchor="middle" font-weight="bold">Tableau maison</text>
+        <text x="265" y="62" text-anchor="middle" font-size="10">réseau 230 V</text>
+        <!-- Smart meter -->
+        <rect x="200" y="122" width="130" height="56" rx="6" fill="#eef2f5" stroke="#55636e"/>
+        <text x="265" y="146" text-anchor="middle" font-weight="bold">Smart Meter</text>
+        <text x="265" y="164" text-anchor="middle" font-size="10">EcoFlow (± W réseau)</text>
+        <!-- HA -->
+        <rect x="390" y="122" width="130" height="56" rx="6" fill="#e8f2fa" stroke="#1f6fa8"/>
+        <text x="455" y="146" text-anchor="middle" font-weight="bold">Home Assistant</text>
+        <text x="455" y="164" text-anchor="middle" font-size="10">API REST</text>
+        <!-- Routeur -->
+        <rect x="390" y="20" width="130" height="56" rx="6" fill="#e9f6ec" stroke="#2e7d32"/>
+        <text x="455" y="40" text-anchor="middle" font-weight="bold">Routeur</text>
+        <text x="455" y="55" text-anchor="middle" font-size="10">ESP32-C6 + dimmer</text>
+        <text x="455" y="68" text-anchor="middle" font-size="10">RobotDyn 40 A</text>
+        <!-- Ballon -->
+        <rect x="580" y="20" width="130" height="56" rx="6" fill="#fdecea" stroke="#c62828"/>
+        <text x="645" y="44" text-anchor="middle" font-weight="bold">Chauffe-eau</text>
+        <text x="645" y="62" text-anchor="middle" font-size="10">200 L — 1,6 kW</text>
+        <!-- flèches puissance -->
+        <line x1="130" y1="48" x2="198" y2="48" stroke="#c0392b" stroke-width="2.5" marker-end="url(#arr)"/>
+        <line x1="330" y1="48" x2="388" y2="48" stroke="#c0392b" stroke-width="2.5" marker-end="url(#arr)"/>
+        <line x1="520" y1="48" x2="578" y2="48" stroke="#c0392b" stroke-width="2.5" marker-end="url(#arr)"/>
+        <!-- flèches données -->
+        <line x1="265" y1="78" x2="265" y2="120" stroke="#12324a" stroke-dasharray="4 3" marker-end="url(#ar)"/>
+        <line x1="330" y1="150" x2="388" y2="150" stroke="#12324a" stroke-dasharray="4 3" marker-end="url(#ar)"/>
+        <line x1="445" y1="120" x2="445" y2="78" stroke="#12324a" stroke-dasharray="4 3" marker-end="url(#ar)"/>
+        <line x1="465" y1="78" x2="465" y2="120" stroke="#12324a" stroke-dasharray="4 3" marker-end="url(#ar)"/>
+        <text x="380" y="100" text-anchor="end" font-size="9.5" fill="#12324a">puissance réseau (1 s)</text>
+        <text x="472" y="100" font-size="9.5" fill="#12324a">état routeur (5 s)</text>
+        <!-- légende -->
+        <line x1="560" y1="140" x2="590" y2="140" stroke="#c0392b" stroke-width="2.5"/><text x="596" y="144" font-size="10">énergie 230 V</text>
+        <line x1="560" y1="162" x2="590" y2="162" stroke="#12324a" stroke-dasharray="4 3"/><text x="596" y="166" font-size="10">données Wi-Fi</text>
+      </svg>
+      <figcaption>Vue d'ensemble : le surplus solaire est dirigé vers le chauffe-eau au lieu d'être injecté sur le réseau.</figcaption>
+    </figure>
+
+    <h3>Sommaire</h3>
+    <ol class="toc">
+      <li>Principe de fonctionnement</li>
+      <li>Nomenclature</li>
+      <li>Schéma de puissance 230 V</li>
+      <li>Câblage basse tension (ESP32-C6 ↔ dimmer, écran, commandes)</li>
+      <li>Logiciel, paramètres et intégration Home Assistant</li>
+      <li>Points d'attention et retours d'expérience</li>
+      <li>Mode d'emploi</li>
+      <li>Dépannage</li>
+      <li>Mise en service et maintenance</li>
+    </ol>
+  </div>
+  <table class="meta">
+    <tr><td><b>Version</b></td><td>Rév. B — 26 novembre 2026</td></tr>
+    <tr><td><b>Croquis</b></td><td class="mono">routeur_solaire/routeur_solaire.ino</td></tr>
+    <tr><td><b>État</b></td><td>Matériel validé sous 230 V le 26/11/2026, régulation AUTO validée au soleil le 29/11/2026. Les ajouts de décembre (batterie, limite réseau, mise à jour par Wi-Fi) sont décrits dans le README.</td></tr>
+  </table>
+</section>
+
+<!-- ============================ 1. PRINCIPE ============================ -->
+<h2 class="pb">1. Principe de fonctionnement</h2>
+<p>Le compteur EcoFlow Smart Meter mesure en permanence la puissance échangée avec le réseau. Home Assistant publie cette valeur dans l'entité <code>sensor.VOTRE_COMPTEUR_puissance_reseau</code> (positive = soutirage, négative = injection). L'ESP32-C6 la lit toutes les secondes par l'API REST de Home Assistant et ajuste la puissance envoyée dans la résistance du chauffe-eau pour ramener l'échange réseau vers la <b>consigne</b> (0 W par défaut).</p>
+
+<h3>Régulation</h3>
+<p>À chaque nouvelle mesure réseau, la puissance routée est corrigée par un régulateur intégral :</p>
+<pre>puissance_routée  ←  puissance_routée − REG_GAIN × (réseau − consigne)      bornée entre 0 et 1600 W
+REG_GAIN = 0,5   (0,3 = plus doux, 0,8 = plus nerveux)</pre>
+<p>Exemple : on injecte 400 W (réseau = −400 W), consigne 0 → la puissance routée augmente de 200 W ; à la mesure suivante il reste −200 W → +100 W, etc. La convergence se fait en quelques secondes sans oscillation.</p>
+
+<h3>Gradation par angle de phase</h3>
+<p>La puissance demandée est convertie en <b>retard d'amorçage</b> du triac après chaque passage par zéro du secteur (signal Z-C, 100 par seconde). La conversion utilise la loi exacte d'une charge résistive : P/Pmax = 1 − α/π + sin(2α)/2π. Le retard est borné entre 400 µs (pleine puissance) et 9 400 µs (puissance minimale) ; l'impulsion de gâchette dure 200 µs.</p>
+
+<figure>
+  <svg viewBox="0 0 700 195" xmlns="http://www.w3.org/2000/svg" font-family="Ubuntu, DejaVu Sans, sans-serif" font-size="11">
+    <line x1="30" y1="85" x2="680" y2="85" stroke="#888"/>
+    <!-- sinusoïde complète (pointillés) -->
+    <path id="sine" fill="none" stroke="#bbb" stroke-dasharray="3 3"
+      d="M40,85 C80,-10 120,-10 160,85 C200,180 240,180 280,85 C320,-10 360,-10 400,85 C440,180 480,180 520,85 C560,-10 600,-10 640,85"/>
+    <!-- portions conduites : à partir de ~45 % de chaque alternance -->
+    <path fill="#c0392b" fill-opacity="0.35" stroke="#c0392b" stroke-width="2"
+      d="M95,85 L95,18 C110,12 135,30 160,85 Z"/>
+    <path fill="#c0392b" fill-opacity="0.35" stroke="#c0392b" stroke-width="2"
+      d="M215,85 L215,152 C230,158 255,140 280,85 Z"/>
+    <path fill="#c0392b" fill-opacity="0.35" stroke="#c0392b" stroke-width="2"
+      d="M335,85 L335,18 C350,12 375,30 400,85 Z"/>
+    <path fill="#c0392b" fill-opacity="0.35" stroke="#c0392b" stroke-width="2"
+      d="M455,85 L455,152 C470,158 495,140 520,85 Z"/>
+    <path fill="#c0392b" fill-opacity="0.35" stroke="#c0392b" stroke-width="2"
+      d="M575,85 L575,18 C590,12 615,30 640,85 Z"/>
+    <!-- Z-C -->
+    <g fill="#1f6fa8">
+      <circle cx="40" cy="85" r="4"/><circle cx="160" cy="85" r="4"/><circle cx="280" cy="85" r="4"/>
+      <circle cx="400" cy="85" r="4"/><circle cx="520" cy="85" r="4"/><circle cx="640" cy="85" r="4"/>
+    </g>
+    <!-- annotation retard -->
+    <line x1="160" y1="105" x2="215" y2="105" stroke="#12324a"/>
+    <line x1="160" y1="100" x2="160" y2="110" stroke="#12324a"/><line x1="215" y1="100" x2="215" y2="110" stroke="#12324a"/>
+    <text x="187" y="99" text-anchor="middle" fill="#12324a">retard α</text>
+    <!-- impulsions gâchette -->
+    <g stroke="#2e7d32" stroke-width="3">
+      <line x1="95" y1="165" x2="95" y2="155"/><line x1="215" y1="165" x2="215" y2="155"/>
+      <line x1="335" y1="165" x2="335" y2="155"/><line x1="455" y1="165" x2="455" y2="155"/><line x1="575" y1="165" x2="575" y2="155"/>
+    </g>
+    <text x="80" y="188" font-size="10.5" fill="#1f6fa8">● passage à zéro (Z-C)</text>
+    <text x="280" y="188" font-size="10.5" fill="#c0392b">▮ conduction du triac</text>
+    <text x="480" y="188" font-size="10.5" fill="#2e7d32">| impulsion DIM (gâchette)</text>
+  </svg>
+  <figcaption>Gradation par angle de phase : plus le retard α est grand, moins la résistance reçoit de puissance (ici ≈ 40 %).</figcaption>
+</figure>
+
+<h3>Sécurités logicielles</h3>
+<ul>
+  <li><b>Perte de données</b> : sans valeur réseau valide depuis 15 s (Wi-Fi ou Home Assistant indisponible), le routage AUTO est coupé (0 %).</li>
+  <li><b>Surchauffe du triac</b> : coupure à la température réglée (70 °C par défaut), reprise à 60 °C.</li>
+  <li><b>Défaut de sonde</b> (NTC ouverte ou en court-circuit) : sortie à 0 % et ventilateur forcé.</li>
+  <li><b>Ventilateur</b> : démarre à ≥ 45 °C <i>ou</i> sortie &gt; 50 % ; s'arrête à ≤ 40 °C <i>et</i> sortie &lt; 30 %.</li>
+</ul>
+
+<h3>Marche forcée (eau chaude garantie)</h3>
+<p>Le contacteur jour/nuit ayant été supprimé, c'est le routeur qui garantit l'eau chaude les jours sans soleil. En mode AUTO :</p>
+<ul>
+  <li>un <b>compteur d'énergie</b> totalise ce que reçoit le ballon (solaire + forcé) ; il repart de zéro chaque jour à <b>7 h 08</b> (fin des heures creuses de nuit) et est sauvegardé en mémoire toutes les 15 min ;</li>
+  <li>pendant la plage <b>2 h 08 – 7 h 08</b> (heures creuses), si l'énergie du jour est inférieure à la cible (<b>6 kWh</b> par défaut), le routeur chauffe à <b>100 %</b> jusqu'à atteindre la cible ;</li>
+  <li>si le routeur commande 100 % mais ne mesure plus de courant pendant <b>90 s</b>, il considère que le thermostat du ballon a coupé (<i>ballon chaud</i>) et s'arrête jusqu'à la plage suivante ;</li>
+  <li>la plage de midi (12 h 38 – 15 h 38) est programmée mais <b>désactivée</b> (priorité au solaire) ;</li>
+  <li>l'heure vient d'Internet (NTP, fuseau France, changement d'heure automatique) : sans heure valide, aucune plage n'est active.</li>
+</ul>
+
+<!-- ============================ 2. NOMENCLATURE ============================ -->
+<h2>2. Nomenclature</h2>
+<table>
+  <tr><th>Repère</th><th>Composant</th><th>Remarques</th></tr>
+  <tr><td>U1</td><td>Carte ESP32-C6 Dev Module (USB CH343)</td><td>Wi-Fi 2,4 GHz, alimentée en 5 V par l'USB</td></tr>
+  <tr><td>U2</td><td>Module dimmer RobotDyn AC 40 A</td><td>Triac + détecteur de zéro + capteur courant + sonde NTC + sortie ventilateur</td></tr>
+  <tr><td>—</td><td>Capteur de courant Cross Chip CC6920SO-50A</td><td>Intégré au dimmer, version 5 V : zéro 2,5 V, ≈ 40 mV/A</td></tr>
+  <tr><td>—</td><td>Sonde NTC 10 kΩ (β 3950)</td><td>Sur le radiateur du triac ; pont avec 10 kΩ fixe</td></tr>
+  <tr><td>M1</td><td>Ventilateur 5 V</td><td>Piloté par le dimmer (commande GPIO6)</td></tr>
+  <tr><td>D1</td><td>Écran OLED 0,96" 128×64, contrôleur <b>SH1106</b></td><td>I²C — attention, ce n'est pas un SSD1306</td></tr>
+  <tr><td>S1</td><td>Encodeur rotatif EC11 avec poussoir</td><td>Pull-up internes</td></tr>
+  <tr><td>S2, S3</td><td>Boutons poussoirs CON (valider) et BAK (retour)</td><td>Contact vers GND, pull-up internes</td></tr>
+  <tr><td>R1</td><td>Résistance du chauffe-eau 200 L, 1,6 kW (≈ 33 Ω)</td><td>Thermostat d'origine conservé en série</td></tr>
+  <tr><td>Q1</td><td>Disjoncteur différentiel 30 mA (protection du circuit ballon)</td><td>Obligatoire</td></tr>
+  <tr><td>K1</td><td>Inverseur de by-pass « Routeur / Arrêt / Direct » (recommandé)</td><td>Secours manuel si le routeur est en panne</td></tr>
+</table>
+
+<!-- ============================ 3. PUISSANCE ============================ -->
+<h2 class="pb">3. Schéma de puissance 230 V</h2>
+<div class="box danger"><b class="t">⚠ Danger — tension secteur</b>Toutes les interventions se font circuit coupé au tableau et après vérification d'absence de tension (VAT). Le radiateur du triac et les borniers du dimmer sont au potentiel du secteur. Le circuit doit être protégé par un différentiel 30 mA ; la cuve du ballon et le boîtier métallique éventuel sont reliés à la terre.</div>
+
+<figure>
+  <svg viewBox="0 0 720 330" xmlns="http://www.w3.org/2000/svg" font-family="Ubuntu, DejaVu Sans, sans-serif" font-size="11">
+    <!-- Tableau -->
+    <rect x="10" y="30" width="110" height="240" rx="5" fill="#eef2f5" stroke="#55636e"/>
+    <text x="65" y="22" text-anchor="middle" font-weight="bold">Tableau</text>
+    <rect x="30" y="60" width="70" height="90" rx="3" fill="#fff" stroke="#12324a"/>
+    <text x="65" y="92" text-anchor="middle" font-size="10" font-weight="bold">Q1</text>
+    <text x="65" y="106" text-anchor="middle" font-size="9">Disj. diff.</text>
+    <text x="65" y="118" text-anchor="middle" font-size="9">30 mA</text>
+    <text x="65" y="130" text-anchor="middle" font-size="9">10/16 A</text>
+    <text x="22" y="76" font-size="10" font-weight="bold" fill="#8d4b20">L</text>
+    <text x="22" y="140" font-size="10" font-weight="bold" fill="#1f5fbf">N</text>
+    <text x="22" y="252" font-size="10" font-weight="bold" fill="#3a8f2a">PE</text>
+
+    <!-- Conducteurs -->
+    <!-- L : Q1 → dimmer AC-IN L, avec dérivation vers inverseur 'Direct' -->
+    <polyline points="100,70 300,70" fill="none" stroke="#8d4b20" stroke-width="3"/>
+    <polyline points="250,70 250,40 490,40 490,115 507,115" fill="none" stroke="#8d4b20" stroke-width="3"/>
+    <circle cx="250" cy="70" r="4" fill="#8d4b20"/>
+    <!-- N : Q1 → dimmer AC-IN N, et vers ballon -->
+    <polyline points="100,140 300,140" fill="none" stroke="#1f5fbf" stroke-width="3"/>
+    <polyline points="230,140 230,215 645,215 645,200" fill="none" stroke="#1f5fbf" stroke-width="3"/>
+    <circle cx="230" cy="140" r="4" fill="#1f5fbf"/>
+    <!-- PE -->
+    <polyline points="120,248 690,248 690,200" fill="none" stroke="#3a8f2a" stroke-width="3" stroke-dasharray="10 4"/>
+
+    <!-- Dimmer -->
+    <rect x="300" y="50" width="150" height="110" rx="5" fill="#e9f6ec" stroke="#2e7d32"/>
+    <text x="375" y="40" text-anchor="middle" font-weight="bold" fill="#2e7d32">U2 — Dimmer RobotDyn</text>
+    <text x="308" y="74" font-size="10">AC-IN L</text>
+    <text x="308" y="144" font-size="10">AC-IN N</text>
+    <text x="442" y="74" font-size="10" text-anchor="end">LOAD L</text>
+    <text x="442" y="144" font-size="10" text-anchor="end">LOAD N</text>
+    <text x="375" y="104" text-anchor="middle" font-size="10" fill="#555">triac + Z-C</text>
+    <text x="375" y="118" text-anchor="middle" font-size="10" fill="#555">+ capteur courant</text>
+    <!-- LOAD L → inverseur position Routeur -->
+    <polyline points="450,70 480,70 480,135 505,135" fill="none" stroke="#8d4b20" stroke-width="3"/>
+
+    <!-- Inverseur K1 -->
+    <rect x="495" y="100" width="75" height="85" rx="4" fill="#fff" stroke="#55636e"/>
+    <text x="532" y="198" text-anchor="middle" font-size="10" font-weight="bold">K1 by-pass</text>
+    <circle cx="510" cy="115" r="3" fill="#333"/><text x="518" y="118" font-size="8">Direct</text>
+    <circle cx="510" cy="135" r="3" fill="#333"/><text x="520" y="130" font-size="8">Routeur</text>
+    <circle cx="510" cy="155" r="3" fill="#333"/><text x="512" y="170" font-size="8">Arrêt</text>
+    <circle cx="558" cy="172" r="3.5" fill="#333"/>
+    <line x1="558" y1="172" x2="512" y2="137" stroke="#333" stroke-width="2"/>
+    <!-- sortie inverseur vers ballon -->
+    <polyline points="558,172 600,172 600,81 625,81" fill="none" stroke="#8d4b20" stroke-width="3"/>
+
+    <!-- Ballon -->
+    <rect x="615" y="55" width="95" height="145" rx="10" fill="#fdecea" stroke="#c62828"/>
+    <text x="662" y="48" text-anchor="middle" font-weight="bold" fill="#c62828">Chauffe-eau</text>
+    <rect x="625" y="70" width="40" height="22" fill="#fff" stroke="#333"/>
+    <text x="645" y="85" text-anchor="middle" font-size="9">Th</text>
+    <text x="672" y="85" font-size="8">thermostat</text>
+    <line x1="645" y1="92" x2="645" y2="110" stroke="#333" stroke-width="2"/>
+    <polyline points="645,110 635,116 655,124 635,132 655,140 635,148 655,156 645,162" fill="none" stroke="#c62828" stroke-width="2"/>
+    <text x="662" y="140" font-size="9">R 1,6 kW</text>
+    <line x1="645" y1="162" x2="645" y2="200" stroke="#333" stroke-width="2"/>
+    <text x="690" y="215" font-size="9" fill="#3a8f2a" text-anchor="middle">cuve</text>
+
+    <!-- Légende et notes -->
+    <line x1="20" y1="300" x2="50" y2="300" stroke="#8d4b20" stroke-width="3"/><text x="56" y="304">Phase</text>
+    <line x1="110" y1="300" x2="140" y2="300" stroke="#1f5fbf" stroke-width="3"/><text x="146" y="304">Neutre</text>
+    <line x1="210" y1="300" x2="240" y2="300" stroke="#3a8f2a" stroke-width="3" stroke-dasharray="10 4"/><text x="246" y="304">Terre</text>
+    <text x="320" y="304" font-size="10" fill="#c62828">Secteur sur AC-IN, ballon sur LOAD — jamais l'inverse.</text>
+  </svg>
+  <figcaption>Circuit de puissance. Le triac commute la phase ; le neutre est commun. L'inverseur K1 (recommandé) permet d'alimenter le ballon en direct si le routeur est hors service.</figcaption>
+</figure>
+
+<h3>Recommandations de câblage</h3>
+<ul>
+  <li>Courant nominal du ballon : 1 600 W / 230 V ≈ <b>7 A</b>. Section mini <b>1,5 mm²</b> avec disjoncteur 10 A, ou 2,5 mm² avec 16 A.</li>
+  <li><b>Le secteur arrive sur AC-IN, le ballon part sur LOAD.</b> Une inversion supprime le signal Z-C : le routeur ne peut plus amorcer le triac (problème rencontré et corrigé le 26/11).</li>
+  <li>Le <b>thermostat d'origine</b> du ballon reste en série avec la résistance : c'est la sécurité de température de l'eau.</li>
+  <li>Le triac dissipe environ 1 à 1,5 W par ampère, soit ≈ 8 à 10 W à pleine charge : radiateur ventilé, boîtier aéré, jamais fermé hermétiquement.</li>
+  <li>Serrer franchement les borniers à vis et resserrer après quelques jours de fonctionnement (dilatation).</li>
+  <li>By-pass K1 : position <b>Direct</b> = ballon alimenté en permanence (thermostat seul), <b>Routeur</b> = fonctionnement normal, <b>Arrêt</b> = ballon coupé. À choisir avec un pouvoir de coupure ≥ 16 A.</li>
+</ul>
+
+<!-- ============================ 4. BASSE TENSION ============================ -->
+<h2 class="pb">4. Câblage basse tension</h2>
+
+<figure>
+  <svg viewBox="0 0 725 360" xmlns="http://www.w3.org/2000/svg" font-family="Ubuntu, DejaVu Sans, sans-serif" font-size="10.5">
+    <!-- ESP32 -->
+    <rect x="270" y="30" width="180" height="300" rx="6" fill="#12324a"/>
+    <text x="360" y="22" text-anchor="middle" font-weight="bold" font-size="12">U1 — ESP32-C6</text>
+    <text x="360" y="185" text-anchor="middle" fill="#fff" font-size="11" opacity="0.5">ESP32-C6</text>
+    <text x="360" y="200" text-anchor="middle" fill="#fff" font-size="9" opacity="0.5">USB → /dev/ttyACM0</text>
+
+    <!-- Gauche : broches -->
+    <g fill="#fff" font-family="DejaVu Sans Mono, monospace" font-size="10">
+      <text x="278" y="60">3V3</text>
+      <text x="278" y="88">GND</text>
+      <text x="278" y="116">GPIO23</text>
+      <text x="278" y="144">GPIO22</text>
+      <text x="278" y="172">GPIO18</text>
+      <text x="278" y="200" opacity="0">.</text>
+      <text x="278" y="228">GPIO19</text>
+      <text x="278" y="256">GPIO20</text>
+      <text x="278" y="284">GPIO21</text>
+      <text x="278" y="312">GPIO1</text>
+    </g>
+    <!-- Droite : broches -->
+    <g fill="#fff" font-family="DejaVu Sans Mono, monospace" font-size="10" text-anchor="end">
+      <text x="442" y="60">3V3</text>
+      <text x="442" y="88">5V</text>
+      <text x="442" y="116">GND</text>
+      <text x="442" y="144">GPIO11</text>
+      <text x="442" y="172">GPIO10</text>
+      <text x="442" y="228">GPIO3</text>
+      <text x="442" y="256">GPIO6</text>
+      <text x="442" y="284">GPIO2</text>
+    </g>
+
+    <!-- Périphériques gauche -->
+    <rect x="20" y="40" width="130" height="118" rx="4" fill="#e8f2fa" stroke="#1f6fa8"/>
+    <text x="85" y="34" text-anchor="middle" font-weight="bold">D1 — OLED SH1106</text>
+    <rect x="20" y="162" width="130" height="104" rx="4" fill="#fff6e0" stroke="#e69100"/>
+    <text x="28" y="195" font-weight="bold" font-size="10">S1 — Encodeur EC11</text>
+    <text x="28" y="208" font-size="8.5" fill="#555">C et poussoir → GND</text>
+    <rect x="20" y="272" width="130" height="50" rx="4" fill="#fff6e0" stroke="#e69100"/>
+    <text x="85" y="316" text-anchor="middle" font-size="8.5" fill="#555">autre borne → GND</text>
+    <g font-family="DejaVu Sans Mono, monospace" font-size="10" text-anchor="end">
+      <text x="144" y="60">VCC</text><text x="144" y="88">GND</text><text x="144" y="116">SDA</text><text x="144" y="144">SCL</text>
+      <text x="144" y="176">A (TRA)</text><text x="144" y="232">B (TRB)</text><text x="144" y="260">SW (PSH)</text>
+      <text x="144" y="288">CON (S2)</text><text x="144" y="304">BAK (S3)</text>
+    </g>
+    <g stroke-width="2" fill="none">
+      <line x1="150" y1="56" x2="270" y2="56" stroke="#c62828"/>
+      <line x1="150" y1="84" x2="270" y2="84" stroke="#222"/>
+      <line x1="150" y1="112" x2="270" y2="112" stroke="#1f6fa8"/>
+      <line x1="150" y1="140" x2="270" y2="140" stroke="#e69100"/>
+      <line x1="150" y1="172" x2="270" y2="168" stroke="#7b3fa0"/>
+      <line x1="150" y1="228" x2="270" y2="224" stroke="#7b3fa0"/>
+      <line x1="150" y1="256" x2="270" y2="252" stroke="#7b3fa0"/>
+      <line x1="150" y1="284" x2="270" y2="280" stroke="#2e7d32"/>
+      <polyline points="150,300 230,300 230,308 270,308" stroke="#2e7d32"/>
+    </g>
+
+    <!-- Dimmer droite -->
+    <rect x="570" y="40" width="145" height="258" rx="4" fill="#e9f6ec" stroke="#2e7d32"/>
+    <text x="642" y="34" text-anchor="middle" font-weight="bold">U2 — Dimmer (côté BT)</text>
+    <g font-family="DejaVu Sans Mono, monospace" font-size="10">
+      <text x="576" y="60">VCC</text><text x="576" y="88">5V</text><text x="576" y="116">GND</text>
+      <text x="576" y="144">Z-C</text><text x="576" y="172">DIM</text>
+      <text x="576" y="228">TEMP</text><text x="576" y="256">FAN</text><text x="576" y="284">CUR</text>
+    </g>
+    <text x="612" y="60" font-size="8.5" fill="#555">logique 3,3 V</text>
+    <text x="612" y="88" font-size="8.5" fill="#555">ventilo + capteur I</text>
+    <text x="625" y="144" font-size="8.5" fill="#555">→ ESP (entrée)</text>
+    <text x="625" y="172" font-size="8.5" fill="#555">← ESP (sortie)</text>
+    <text x="630" y="228" font-size="8.5" fill="#555">NTC (analog.)</text>
+    <text x="625" y="256" font-size="8.5" fill="#555">← ESP (sortie)</text>
+    <text x="625" y="284" font-size="8.5" fill="#555">analogique direct</text>
+    <g stroke-width="2" fill="none">
+      <line x1="450" y1="56" x2="570" y2="56" stroke="#c62828"/>
+      <line x1="450" y1="84" x2="570" y2="84" stroke="#ff7043"/>
+      <line x1="450" y1="112" x2="570" y2="112" stroke="#222"/>
+      <line x1="450" y1="140" x2="570" y2="140" stroke="#1f6fa8"/>
+      <line x1="450" y1="168" x2="570" y2="168" stroke="#2e7d32"/>
+      <line x1="450" y1="224" x2="570" y2="224" stroke="#e69100"/>
+      <line x1="450" y1="252" x2="570" y2="252" stroke="#7b3fa0"/>
+      <line x1="450" y1="280" x2="570" y2="280" stroke="#795548"/>
+    </g>
+    <text x="510" y="198" text-anchor="middle" font-size="9" fill="#c62828">Z-C et DIM soudés</text>
+    <text x="510" y="210" text-anchor="middle" font-size="9" fill="#c62828">« inversés » : code adapté</text>
+    <text x="360" y="350" text-anchor="middle" font-size="9.5" fill="#555">Toutes les masses (GND) sont communes. VCC et 5V du dimmer sont deux alimentations séparées.</text>
+  </svg>
+  <figcaption>Câblage ESP32-C6 ↔ dimmer, écran et commandes (câblage réel validé).</figcaption>
+</figure>
+
+<table>
+  <tr><th>Fonction</th><th>Broche ESP32-C6</th><th>Côté composant</th><th>Remarques</th></tr>
+  <tr><td>Écran OLED</td><td>GPIO23 / GPIO22</td><td>SDA / SCL</td><td>Contrôleur SH1106, alim 3V3</td></tr>
+  <tr><td>Encodeur</td><td>GPIO18 / 19 / 20</td><td>A / B / poussoir</td><td>Sens : <code>ENC_REVERSE = false</code></td></tr>
+  <tr><td>Bouton CON</td><td>GPIO21</td><td>S2</td><td>Valider (même rôle que le poussoir)</td></tr>
+  <tr><td>Bouton BAK</td><td>GPIO1</td><td>S3</td><td>Retour / annuler</td></tr>
+  <tr><td><b>Z-C</b> (passage à zéro)</td><td><b>GPIO11</b></td><td>Z-C dimmer</td><td>Interruption sur front montant</td></tr>
+  <tr><td><b>DIM</b> (gâchette)</td><td><b>GPIO10</b></td><td>DIM dimmer</td><td>Impulsion 200 µs</td></tr>
+  <tr><td>Température</td><td>GPIO3</td><td>TEMP</td><td>NTC vers GND, 10 kΩ vers VCC</td></tr>
+  <tr><td>Ventilateur</td><td>GPIO6</td><td>FAN</td><td>Actif à l'état haut</td></tr>
+  <tr><td>Courant</td><td>GPIO2</td><td>CUR</td><td><b>En direct</b> : pont diviseur déjà intégré au dimmer</td></tr>
+  <tr><td>Alim logique</td><td>3V3</td><td>VCC</td><td>Niveau logique 3,3 V</td></tr>
+  <tr><td>Alim puissance BT</td><td>5V</td><td>5V</td><td>Ventilateur et capteur de courant</td></tr>
+</table>
+
+<div class="box info"><b class="t">Mesure de courant</b>Le capteur CC6920SO-50A (version 5 V) sort 2,5 V au repos, ≈ 40 mV/A. Le dimmer intègre déjà un pont ≈ 10 k/15 k : on lit 1,51 V au repos sur CUR (≈ 3 V maxi), compatible avec l'ADC de l'ESP32. <b>Ne pas ajouter de pont externe.</b> Paramètres : <code>CUR_DIVIDER = 2,5/1,51</code>, <code>CUR_MV_PER_A = 40</code>. La puissance affichée est calculée par P = I² × R avec R = 230²/1600 ≈ 33 Ω.</div>
+
+<!-- ============================ 5. LOGICIEL ============================ -->
+<h2 class="pb">5. Logiciel, paramètres et Home Assistant</h2>
+<h3>Environnement</h3>
+<ul>
+  <li>Arduino IDE 2.3.11, core ESP32 3.3.12, carte « ESP32C6 Dev Module » ; bibliothèques <b>U8g2</b> et <b>ArduinoJson 7</b>.</li>
+  <li>Le mot de passe Wi-Fi et le jeton Home Assistant sont dans <code>secrets.h</code> : <b>ne jamais partager ce fichier, ni les fichiers .bin compilés</b>, qui les contiennent aussi.</li>
+  <li>Téléversement : utiliser <b>arduino-cli</b> (l'IDE reste bloqué sur <code>dfu-util</code> avec ce croquis). Fermer le moniteur série de l'IDE avant.</li>
+</ul>
+<pre>arduino-cli compile \
+   -b esp32:esp32:esp32c6:CDCOnBoot=default,PartitionScheme=min_spiffs -p /dev/ttyACM0 -u --protocol serial \
+   routeur_solaire</pre>
+
+<h3>Paramètres principaux (en tête du croquis)</h3>
+<table>
+  <tr><th>Paramètre</th><th>Valeur</th><th>Rôle</th></tr>
+  <tr><td><code>HA_ENTITY</code></td><td class="mono">sensor.VOTRE_COMPTEUR_puissance_reseau</td><td>Puissance réseau lue</td></tr>
+  <tr><td><code>GRID_IMPORT_POSITIVE</code></td><td>true</td><td>Soutirage = valeur positive</td></tr>
+  <tr><td><code>HA_PERIOD_MS / HA_TIMEOUT_MS</code></td><td>1 000 / 15 000 ms</td><td>Lecture / délai avant coupure sécurité</td></tr>
+  <tr><td><code>LOAD_W_NOMINAL</code></td><td>1 900 W</td><td>Puissance réelle de la résistance (mesurée)</td></tr>
+  <tr><td><code>REG_GAIN</code></td><td>0,5</td><td>Réactivité de la régulation</td></tr>
+  <tr><td><code>ENERGIE_CIBLE_KWH</code></td><td>6,0 kWh</td><td>Cible quotidienne de la marche forcée</td></tr>
+  <tr><td><code>PLAGES_FORCE</code></td><td>2h08–7h08 (active), 12h38–15h38 (inactive)</td><td>Heures creuses</td></tr>
+  <tr><td><code>TEMP_FAN_ON / OFF / RESUME</code></td><td>45 / 40 / 60 °C</td><td>Ventilation et reprise après surchauffe</td></tr>
+  <tr><td><code>DELAY_MIN_US / MAX_US</code></td><td>400 / 9 400 µs</td><td>Bornes du retard d'amorçage</td></tr>
+</table>
+
+<h3>Entités publiées dans Home Assistant (toutes les 5 s)</h3>
+<table>
+  <tr><th>Entité</th><th>Contenu</th></tr>
+  <tr><td class="mono">sensor.routeur_sortie</td><td>Commande du triac (%)</td></tr>
+  <tr><td class="mono">sensor.routeur_puissance</td><td>Puissance mesurée dans la résistance (W)</td></tr>
+  <tr><td class="mono">sensor.routeur_consigne</td><td>Puissance routée demandée par la régulation (W)</td></tr>
+  <tr><td class="mono">sensor.routeur_courant</td><td>Courant mesuré (A)</td></tr>
+  <tr><td class="mono">sensor.routeur_temperature</td><td>Température du radiateur (°C)</td></tr>
+  <tr><td class="mono">sensor.routeur_mode</td><td>AUTO / MANUEL / ARRÊT / DÉFAUT, + « forcé HA » ou « forcé HC »</td></tr>
+  <tr><td class="mono">sensor.routeur_energie_jour</td><td>Énergie envoyée au ballon depuis 7 h 08 (kWh)</td></tr>
+  <tr><td class="mono">binary_sensor.routeur_ventilateur</td><td>Ventilateur en marche</td></tr>
+  <tr><td class="mono">binary_sensor.routeur_ballon_chaud</td><td>Thermostat du ballon coupé pendant la plage forcée</td></tr>
+</table>
+<p>Ces entités n'ont pas d'identifiant unique : elles ne sont pas modifiables dans l'interface de HA et disparaissent au redémarrage de HA, puis réapparaissent en moins de 5 s.</p>
+
+<h3>Entrées à créer dans Home Assistant (facultatives)</h3>
+<p>Le routeur lit deux entrées s'il les trouve. À créer via <i>Paramètres → Appareils et services → Entrées</i>, ou en YAML :</p>
+<pre>input_boolean:
+  routeur_marche_forcee:
+    name: Routeur marche forcée
+    icon: mdi:water-boiler
+
+input_number:
+  routeur_energie_cible:
+    name: Routeur énergie cible
+    min: 0
+    max: 20
+    step: 0.5
+    unit_of_measurement: kWh
+    mode: box</pre>
+<ul>
+  <li><code>input_boolean.routeur_marche_forcee</code> sur <b>on</b> → chauffe à 100 % immédiatement (mode AUTO). Pensez à le remettre sur off.</li>
+  <li><code>input_number.routeur_energie_cible</code> remplace la cible de 6 kWh (plage 0 à 20 kWh). Repères pour un ballon de 200 L : ≈ 2,3 kWh par 10 °C de montée ; une chauffe complète de 15 à 60 °C ≈ 10 kWh.</li>
+</ul>
+
+<!-- ============================ 6. POINTS D'ATTENTION ============================ -->
+<h2 class="pb">6. Points d'attention et retours d'expérience</h2>
+
+<div class="box danger"><b class="t">Sécurité électrique</b>
+<ul>
+  <li>Différentiel 30 mA obligatoire, terre raccordée au ballon et au boîtier métallique.</li>
+  <li>Jamais de manipulation du dimmer sous tension : le radiateur du triac est au potentiel du secteur.</li>
+  <li>Le port USB de l'ESP32 est isolé du secteur par le dimmer (optocoupleurs), mais ne branchez le PC qu'avec le capot fermé.</li>
+</ul></div>
+
+<div class="box warn"><b class="t">Câblage — problèmes rencontrés</b>
+<ul>
+  <li><b>Inversion secteur / charge</b> : secteur raccordé sur LOAD → plus de signal Z-C. Le secteur doit arriver sur AC-IN.</li>
+  <li><b>Z-C et DIM soudés inversés</b> sur la carte : le croquis utilise Z-C = GPIO11 et DIM = GPIO10. En cas de recâblage, mettre à jour <code>PIN_ZC</code> / <code>PIN_DIM</code>.</li>
+  <li><b>5 V du dimmer desserré</b> lors de la mise en boîtier : la mesure de courant tombait à 40 mV au lieu de 1,51 V. Symptôme : courant toujours à 0 A malgré une sortie à 100 %.</li>
+  <li><b>Écran SH1106</b>, pas SSD1306 : un mauvais pilote donne une image décalée ou du bruit.</li>
+</ul></div>
+
+<div class="box warn"><b class="t">Mesures</b>
+<ul>
+  <li><b>Ne pas mesurer Z-C au multimètre en mode Hz</b> : l'appareil injecte des parasites (≈ 12 kHz) qui créent des faux passages à zéro et des amorçages intempestifs.</li>
+  <li><b>Veille Wi-Fi désactivée</b> (<code>WiFi.setSleep(false)</code>) : elle provoquait toutes les ~14 s des pics qui faussaient toutes les mesures analogiques (courant et température).</li>
+  <li>Pas de condensateur sur GPIO2 : le bruit est filtré par logiciel (bruit de 0,18 A retiré, médiane sur 3 mesures, seuil 0,4 A ≈ 90 W). <b>Amélioration conseillée</b> : un condensateur 100 nF entre GPIO2 et GND.</li>
+  <li>En dessous de ≈ 0,4 A (≈ 90 W), le courant affiché est 0 : normal.</li>
+</ul></div>
+
+<div class="box warn"><b class="t">Fonctionnement</b>
+<ul>
+  <li><b>Batterie EcoFlow</b> : elle compense jusqu'à ≈ 900 W et peut absorber le surplus avant le routeur (le compteur voit alors ≈ 0 W et le routeur reste à 0 %). Ce n'est pas un défaut, mais cela peut gêner la régulation.</li>
+  <li><b>Plus de contacteur jour/nuit</b> : l'eau chaude dépend uniquement de la marche forcée du routeur. Si le routeur, le Wi-Fi ou l'heure NTP sont en panne plusieurs jours, basculer le <b>by-pass K1 sur Direct</b>.</li>
+  <li>La marche forcée et la régulation ne fonctionnent qu'en mode <b>AUTO</b>.</li>
+  <li>Le mode MANUEL ne dépend pas de Home Assistant : utile pour les tests.</li>
+</ul></div>
+
+<div class="box ok"><b class="t">Validations faites le 26/11/2026</b>
+<ul>
+  <li>Charge d'essai 85 Ω (≈ 620 W) : 100 % → 2,61 A ; 50 % → 1,90 A ; 15 % → 1,08 A. Gradation et mesure de courant OK.</li>
+  <li>Ventilateur : démarrage et arrêt conformes aux seuils.</li>
+  <li>Chauffe-eau 1,6 kW en AUTO le soir : soutirage 270 à 615 W → sortie 0 % (comportement attendu).</li>
+  <li>Le 29/11 au soleil : sortie 26 %, 496 W dans le ballon, réseau à 7 W.</li>
+</ul></div>
+
+<!-- ============================ 7. MODE D'EMPLOI ============================ -->
+<h2 class="pb">7. Mode d'emploi</h2>
+
+<h3>Commandes</h3>
+<table>
+  <tr><th>Organe</th><th>Action</th></tr>
+  <tr><td>Bouton rotatif</td><td>Naviguer dans le menu, modifier une valeur. En mode MANUEL, sur l'écran principal, règle directement la puissance par pas de 5 %.</td></tr>
+  <tr><td>Appui sur le bouton rotatif ou <b>CON</b></td><td>Ouvrir le menu / valider</td></tr>
+  <tr><td><b>BAK</b></td><td>Retour / annuler sans enregistrer</td></tr>
+</table>
+
+<h3>Écran principal</h3>
+<div class="two">
+<div style="flex:0 0 300px">
+  <svg viewBox="0 0 300 160" xmlns="http://www.w3.org/2000/svg" font-family="DejaVu Sans Mono, monospace">
+    <rect x="0" y="0" width="300" height="160" rx="10" fill="#222"/>
+    <rect x="22" y="16" width="256" height="128" fill="#000"/>
+    <g fill="#7fd6ff">
+      <text x="26" y="34" font-size="12">AUTO</text>
+      <text x="274" y="34" font-size="12" text-anchor="end">HA ok</text>
+      <rect x="22" y="40" width="256" height="1.5"/>
+      <text x="26" y="88" font-size="30" font-weight="bold" font-family="DejaVu Sans, sans-serif">820 W</text>
+      <text x="274" y="64" font-size="12" text-anchor="end">2.4kWh</text>
+      <text x="274" y="88" font-size="12" text-anchor="end">51%</text>
+      <text x="26" y="114" font-size="12">Réseau -12 W</text>
+      <text x="26" y="138" font-size="12">38.5°C  5.0 A</text>
+    </g>
+  </svg>
+</div>
+<div>
+<ol>
+  <li><b>Mode</b> (AUTO, MANUEL, ARRÊT) suivi éventuellement de <b>FORCÉ HA</b> ou <b>FORCÉ HC</b>.</li>
+  <li><b>État de la liaison</b> : <i>HA ok</i>, <i>HA --</i> (pas de valeur depuis 15 s) ou <i>WiFi --</i>.</li>
+  <li><b>Puissance</b> mesurée dans le ballon (gros chiffres), <b>énergie du jour</b> (kWh depuis 7 h 08) et <b>commande</b> du triac (%).</li>
+  <li><b>Réseau</b> : + = soutirage, − = injection.</li>
+  <li><b>État</b> : température du radiateur, courant, « ventil » si le ventilateur tourne. En cas de défaut : <b>! SURCHAUFFE</b> ou <b>! SONDE TEMP HS</b>.</li>
+</ol>
+</div>
+</div>
+
+<h3>Menu</h3>
+<table>
+  <tr><th>Rubrique</th><th>Valeurs</th><th>Effet</th></tr>
+  <tr><td>Mode</td><td>AUTO / MANUEL / ARRÊT</td><td>Voir ci-dessous. La régulation repart de zéro à chaque changement.</td></tr>
+  <tr><td>Puissance manuelle</td><td>0 à 100 %, pas de 5 %</td><td>Commande utilisée en mode MANUEL</td></tr>
+  <tr><td>Consigne réseau</td><td>−300 à +300 W, pas de 10 W</td><td>Échange réseau visé en AUTO. 0 = ni injection ni soutirage ; +50 = tolère 50 W de soutirage ; −50 = laisse 50 W d'injection (marge de sécurité)</td></tr>
+  <tr><td>Temp. de coupure</td><td>50 à 85 °C, pas de 1 °C (défaut 70)</td><td>Coupure du triac en surchauffe ; reprise à 60 °C</td></tr>
+  <tr><td>Infos</td><td>—</td><td>Adresse IP, signal Wi-Fi, âge de la dernière valeur HA, compteur Z-C et retard, consigne de routage, heure, énergie / cible, « CHAUD »</td></tr>
+  <tr><td>Retour</td><td>—</td><td>Retour à l'écran principal</td></tr>
+</table>
+<p>Les réglages sont conservés en mémoire après une coupure de courant (le réglage manuel est enregistré 5 s après la dernière modification).</p>
+
+<h3>Les trois modes</h3>
+<table>
+  <tr><th>Mode</th><th>Comportement</th><th>Usage</th></tr>
+  <tr><td><span class="tag">AUTO</span></td><td>Régulation sur le surplus solaire + marche forcée en heures creuses. Coupe tout si HA est muet 15 s.</td><td>Fonctionnement normal, toute l'année</td></tr>
+  <tr><td><span class="tag">MANUEL</span></td><td>Commande fixe (0 à 100 %), indépendante de HA. Pas de marche forcée. Les sécurités thermiques restent actives.</td><td>Essais, chauffe ponctuelle</td></tr>
+  <tr><td><span class="tag">ARRÊT</span></td><td>Triac jamais amorcé (0 %).</td><td>Absence prolongée, intervention</td></tr>
+</table>
+
+<h3>Utilisation courante</h3>
+<ol>
+  <li>Laisser le routeur en <b>AUTO</b>, by-pass K1 sur <b>Routeur</b>.</li>
+  <li>Journée ensoleillée : la puissance monte progressivement avec le surplus, l'affichage Réseau reste proche de 0 W.</li>
+  <li>Le soir : la sortie redescend à 0 % dès que la maison soutire.</li>
+  <li>La nuit (2 h 08 – 7 h 08) : si le ballon a reçu moins que la cible dans la journée, l'écran affiche <b>AUTO FORCÉ HC</b> et chauffe à 100 % jusqu'à la cible ou jusqu'à la coupure du thermostat.</li>
+  <li>Besoin d'eau chaude immédiat : passer <code>input_boolean.routeur_marche_forcee</code> sur on dans HA (écran : <b>FORCÉ HA</b>), puis le remettre sur off.</li>
+  <li>En été, si l'eau est trop chaude ou le soleil suffisant : baisser <code>input_number.routeur_energie_cible</code> (voire 0 kWh pour supprimer la marche forcée).</li>
+</ol>
+
+<!-- ============================ 8. DÉPANNAGE ============================ -->
+<h2>8. Dépannage</h2>
+<table>
+  <tr><th>Symptôme</th><th>Cause probable</th><th>Action</th></tr>
+  <tr><td>« WiFi -- »</td><td>Box éteinte, signal faible</td><td>Voir le signal dans Infos (&gt; −75 dBm souhaité). Reconnexion automatique.</td></tr>
+  <tr><td>« HA -- », sortie 0 % en AUTO</td><td>HA arrêté, jeton expiré, entité EcoFlow indisponible</td><td>Vérifier HA (adresse de Home Assistant) et l'entité du Smart Meter. Le mode MANUEL reste utilisable.</td></tr>
+  <tr><td>Soleil mais sortie 0 %</td><td>Batterie EcoFlow en charge qui absorbe le surplus ; consigne mal réglée</td><td>Regarder la valeur Réseau : si ≈ 0 W ou positive, le routeur a raison.</td></tr>
+  <tr><td>Sortie à 100 % mais 0 A</td><td>Thermostat du ballon coupé (eau chaude), K1 pas sur Routeur, 5 V du dimmer débranché</td><td>Normal si le ballon est chaud. Sinon vérifier K1 puis le 5 V du dimmer (CUR ≈ 1,51 V au repos).</td></tr>
+  <tr><td>Rien ne chauffe, Z-C bloqué dans Infos</td><td>Secteur absent ou raccordé sur LOAD</td><td>Couper, vérifier le raccordement AC-IN / LOAD.</td></tr>
+  <tr><td>Clignotements, amorçages aléatoires</td><td>Parasites sur Z-C</td><td>Retirer tout appareil de mesure branché sur Z-C ; vérifier les fils Z-C/DIM.</td></tr>
+  <tr><td>« ! SURCHAUFFE »</td><td>Radiateur &gt; seuil (70 °C)</td><td>Vérifier le ventilateur et l'aération du boîtier. Reprise automatique à 60 °C.</td></tr>
+  <tr><td>« ! SONDE TEMP HS »</td><td>NTC coupée ou en court-circuit</td><td>Vérifier le fil TEMP (GPIO3) et la sonde.</td></tr>
+  <tr><td>Régulation qui oscille</td><td>Gain trop élevé, interaction avec la batterie</td><td>Réduire <code>REG_GAIN</code> à 0,3.</td></tr>
+  <tr><td>Régulation trop lente</td><td>Gain trop faible</td><td>Augmenter <code>REG_GAIN</code> vers 0,7.</td></tr>
+  <tr><td>Pas de marche forcée la nuit</td><td>Heure inconnue (NTP), énergie déjà ≥ cible, mode ≠ AUTO, ballon chaud</td><td>Infos : vérifier l'heure et « énergie / cible ».</td></tr>
+  <tr><td>/dev/ttyACM0 absent</td><td>Câble USB « charge seule », carte débranchée</td><td>Changer de câble en premier.</td></tr>
+</table>
+
+<h3>Journal série</h3>
+<p>Port <code>/dev/ttyACM0</code>, 115 200 bauds, une ligne toutes les 2 s :</p>
+<pre>mode=AUTO reseau=-12W ha=1 routage=820W sortie=51% retard=4920us mesure=812W 4.96A temp=38.5C zc=123456
+  heure=13:05 E=2.410/6.0kWh force=non chaud=0</pre>
+
+<!-- ============================ 9. MISE EN SERVICE ============================ -->
+<h2>9. Mise en service et maintenance</h2>
+<h3>Check-list de mise en service</h3>
+<ol>
+  <li>Circuit coupé : contrôle visuel du câblage (AC-IN = secteur, LOAD = ballon, terre raccordée, borniers serrés).</li>
+  <li>Routeur sous tension, mode <b>ARRÊT</b> : vérifier « HA ok », la valeur Réseau, l'heure dans Infos et que le compteur Z-C augmente (≈ 100/s).</li>
+  <li>Mode <b>MANUEL</b> 20 %, puis 50 %, puis 100 % : le courant doit monter (≈ 7 A à 100 % sur la résistance de 1,6 kW).</li>
+  <li>Vérifier le démarrage du ventilateur au-delà de 50 %.</li>
+  <li>Mode <b>AUTO</b> par temps ensoleillé : la sortie doit suivre le surplus, Réseau ≈ 0 W.</li>
+  <li>Vérifier le lendemain matin <code>sensor.routeur_energie_jour</code> et le comportement de la marche forcée de nuit.</li>
+  <li>Tester le by-pass K1 en position Direct puis le remettre sur Routeur.</li>
+</ol>
+<h3>Maintenance</h3>
+<ul>
+  <li>Tous les 6 mois : dépoussiérer le radiateur et le ventilateur, contrôler le serrage des borniers (circuit coupé).</li>
+  <li>Tester le bouton test du différentiel régulièrement.</li>
+  <li>Après une mise à jour de Home Assistant, vérifier que l'entité EcoFlow n'a pas changé de nom.</li>
+  <li>Conserver une sauvegarde du croquis et de <code>secrets.h</code>, sans diffuser ce dernier.</li>
+</ul>
+
+</body>
+</html>

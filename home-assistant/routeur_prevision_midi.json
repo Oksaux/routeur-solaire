@@ -1,0 +1,183 @@
+{
+  "id": "routeur_prevision_midi",
+  "alias": "Routeur : chauffe aux heures creuses de midi si peu de soleil",
+  "description": "À 12:38, si la production restante prévue est sous le seuil, force le ballon (marche forcée HA, bridée par la limite réseau) jusqu'à 15:38, ou jusqu'à ballon chaud (courant nul 90 s), ou cible normale atteinte. Ne coupe jamais une marche forcée lancée à la main. Mémorise l'énergie forcée à midi pour qu'elle ne soit pas décomptée de la chauffe de nuit.",
+  "triggers": [
+    {
+      "trigger": "time",
+      "at": "12:38:00",
+      "id": "debut"
+    },
+    {
+      "trigger": "time",
+      "at": "15:38:00",
+      "id": "fin"
+    },
+    {
+      "trigger": "homeassistant",
+      "event": "start",
+      "id": "fin"
+    },
+    {
+      "trigger": "numeric_state",
+      "entity_id": "sensor.routeur_courant",
+      "below": 0.4,
+      "for": {
+        "seconds": 90
+      },
+      "id": "chaud"
+    },
+    {
+      "trigger": "template",
+      "value_template": "{{ states('sensor.routeur_energie_jour') | float(0) >= states('input_number.routeur_cible_normale') | float(6) }}",
+      "id": "cible"
+    }
+  ],
+  "conditions": [],
+  "actions": [
+    {
+      "choose": [
+        {
+          "conditions": [
+            {
+              "condition": "trigger",
+              "id": "debut"
+            },
+            {
+              "condition": "state",
+              "entity_id": "input_boolean.routeur_prevision_active",
+              "state": "on"
+            },
+            {
+              "condition": "state",
+              "entity_id": "input_boolean.routeur_marche_forcee",
+              "state": "off"
+            },
+            {
+              "condition": "template",
+              "value_template": "{{ states('sensor.prevision_pv_restante') | float(0) < states('input_number.routeur_seuil_pv_midi') | float(3) }}"
+            },
+            {
+              "condition": "template",
+              "value_template": "{{ states('sensor.routeur_energie_jour') | float(0) < states('input_number.routeur_cible_normale') | float(6) }}"
+            }
+          ],
+          "sequence": [
+            {
+              "action": "input_number.set_value",
+              "target": {
+                "entity_id": "input_number.routeur_compteur_au_debut_de_midi"
+              },
+              "data": {
+                "value": "{{ states('sensor.routeur_energie_jour') | float(0) }}"
+              }
+            },
+            {
+              "action": "input_boolean.turn_on",
+              "target": {
+                "entity_id": "input_boolean.routeur_forcage_midi_en_cours"
+              }
+            },
+            {
+              "action": "input_boolean.turn_on",
+              "target": {
+                "entity_id": "input_boolean.routeur_marche_forcee"
+              }
+            },
+            {
+              "action": "logbook.log",
+              "data": {
+                "name": "Routeur prévision",
+                "entity_id": "input_boolean.routeur_marche_forcee",
+                "message": "midi : PV restant prévu {{ states('sensor.prevision_pv_restante') }} kWh < seuil {{ states('input_number.routeur_seuil_pv_midi') }} → chauffe en heures creuses"
+              }
+            }
+          ]
+        },
+        {
+          "conditions": [
+            {
+              "condition": "trigger",
+              "id": "debut"
+            }
+          ],
+          "sequence": [
+            {
+              "action": "logbook.log",
+              "data": {
+                "name": "Routeur prévision",
+                "entity_id": "input_boolean.routeur_marche_forcee",
+                "message": "midi : pas de chauffe (PV restant prévu {{ states('sensor.prevision_pv_restante') }} kWh, déjà {{ states('sensor.routeur_energie_jour') }} kWh dans le ballon)"
+              }
+            }
+          ]
+        },
+        {
+          "conditions": [
+            {
+              "condition": "trigger",
+              "id": [
+                "fin",
+                "chaud",
+                "cible"
+              ]
+            },
+            {
+              "condition": "state",
+              "entity_id": "input_boolean.routeur_forcage_midi_en_cours",
+              "state": "on"
+            },
+            {
+              "condition": "or",
+              "conditions": [
+                {
+                  "condition": "not",
+                  "conditions": [
+                    {
+                      "condition": "trigger",
+                      "id": "chaud"
+                    }
+                  ]
+                },
+                {
+                  "condition": "numeric_state",
+                  "entity_id": "sensor.routeur_sortie",
+                  "above": 30
+                }
+              ]
+            }
+          ],
+          "sequence": [
+            {
+              "action": "input_number.set_value",
+              "target": {
+                "entity_id": "input_number.routeur_energie_forcee_a_midi"
+              },
+              "data": {
+                "value": "{{ [ [ states('input_number.routeur_energie_forcee_a_midi') | float(0) + states('sensor.routeur_energie_jour') | float(0) - states('input_number.routeur_compteur_au_debut_de_midi') | float(0), 0 ] | max, 12 ] | min | round(2) }}"
+              }
+            },
+            {
+              "action": "input_boolean.turn_off",
+              "target": {
+                "entity_id": [
+                  "input_boolean.routeur_marche_forcee",
+                  "input_boolean.routeur_forcage_midi_en_cours"
+                ]
+              }
+            },
+            {
+              "action": "logbook.log",
+              "data": {
+                "name": "Routeur prévision",
+                "entity_id": "input_boolean.routeur_marche_forcee",
+                "message": "midi : fin de chauffe ({{ {'fin':'fin des heures creuses','chaud':'ballon chaud','cible':'cible atteinte'}[trigger.id] }}), {{ states('sensor.routeur_energie_jour') }} kWh aujourd'hui dont {{ states('input_number.routeur_energie_forcee_a_midi') }} kWh forcés à midi (ajoutés à la cible de la nuit)"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "mode": "queued"
+}
